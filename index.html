@@ -22,7 +22,7 @@ video{width:100%;height:100%;object-fit:cover;display:block}.placeholder{positio
 .btn{border:0;border-radius:13px;padding:12px 15px;font-size:14px;font-weight:650;cursor:pointer;background:var(--panel2);color:var(--text);transition:.15s}
 .btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--accent);color:#10221d}.shutter{width:64px;height:64px;border-radius:50%;padding:0;border:5px solid #d9e4e9;background:var(--accent);box-shadow:0 0 0 5px #34444e}
 .settings{padding:18px}.section-title{font-size:14px;font-weight:700;margin:0 0 14px}.field{margin:0 0 15px}.field label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c8d2da;margin-bottom:8px}.field input[type=text],.field select{width:100%;background:#0f1921;border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:var(--text);font:inherit;font-size:13px}.field input[type=range]{width:100%;accent-color:var(--accent)}.checks{display:flex;flex-wrap:wrap;gap:10px}.check{display:flex;align-items:center;gap:7px;background:#0f1921;border:1px solid var(--line);padding:9px 10px;border-radius:10px;font-size:12px;color:#c8d2da}.check input{accent-color:var(--accent)}
-.location{background:#0f1921;border:1px solid var(--line);border-radius:13px;padding:12px;margin:12px 0 16px}.loc-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}.loc-text{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;word-break:break-word}
+.location{background:#0f1921;border:1px solid var(--line);border-radius:13px;padding:12px;margin:12px 0 16px}.loc-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}.loc-text{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;word-break:break-word;white-space:pre-line}
 .action-row{display:flex;gap:9px}.action-row .btn{flex:1}.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:12px}
 .result{margin-top:16px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px}.result img{width:100%;max-height:520px;object-fit:contain;border-radius:14px;background:#080d11}.result-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8f5ef;color:#14251f;border-radius:12px;padding:11px 16px;font-size:13px;box-shadow:0 8px 30px #0005;display:none;z-index:10;max-width:90vw}
@@ -53,6 +53,7 @@ footer{text-align:center;color:#657480;font-size:11px;margin-top:22px}
   <h2 class="section-title">水印设置</h2>
   <div class="field"><label for="template">水印样式</label><select id="template"><option value="modern">现代简约 · 深色底</option><option value="clean">纯文字 · 轻量</option><option value="classic">纪实风格 · 信息卡</option></select></div>
   <div class="field"><label for="titleText">照片备注 / 项目名称</label><input type="text" id="titleText" placeholder="例如：现场巡检、旅行记录"></div>
+  <div class="field"><label for="amapKey">高德 Web 服务 Key（可选，提升小区/POI 精度）</label><input type="text" id="amapKey" placeholder="留空则使用 Nominatim 回退"></div>
   <div class="field"><label>显示信息</label><div class="checks">
    <label class="check"><input type="checkbox" id="showDate" checked>日期时间</label>
    <label class="check"><input type="checkbox" id="showAddress" checked>地点地址</label>
@@ -60,16 +61,16 @@ footer{text-align:center;color:#657480;font-size:11px;margin-top:22px}
    <label class="check"><input type="checkbox" id="showNote" checked>备注</label>
   </div></div>
   <div class="field"><label for="sizeRange">水印大小 <span id="sizeLabel">标准</span></label><input type="range" min="0.75" max="1.5" step="0.05" value="1" id="sizeRange"></div>
-  <div class="location"><div class="loc-top"><strong>⌖ 当前定位</strong><button class="btn" id="locBtn" style="padding:7px 10px;font-size:12px">获取位置</button></div><div class="loc-text" id="locText">尚未获取定位。拍照时将尝试自动获取。</div></div>
+  <div class="location"><div class="loc-top"><strong>⌖ 当前定位</strong><button class="btn" id="locBtn" style="padding:7px 10px;font-size:12px">刷新位置</button></div><div class="loc-text" id="locText">开启相机后将自动预热定位；拍照时若定位未完成，到位后会自动补写水印。</div></div>
   <div class="action-row"><button class="btn primary" id="captureAlt" disabled>拍照并生成水印</button><button class="btn" id="uploadBtn">导入照片</button></div>
   <input type="file" id="fileInput" accept="image/*" hidden>
-  <div class="hint">提示：浏览器需要允许摄像头和定位权限。GPS 地址解析需要网络；无网络时仍可显示经纬度。iPhone Safari 定位建议通过 HTTPS 网站打开；本地 file 页面或普通 HTTP 可能受限。</div>
+  <div class="hint">提示：国内小区级 POI 推荐使用高德 Web 服务 Key（逆地理）；未填 Key 时使用 Nominatim 尝试提取小区/住宅区名称。</div>
  </aside>
 </div>
 <section class="result" id="result">
- <div class="preview-head" style="padding:0 0 12px"><strong>已生成水印照片</strong><span class="status">READY</span></div>
+ <div class="preview-head" style="padding:0 0 12px"><strong>已生成水印照片</strong><span class="status" id="resultStatus">READY</span></div>
  <img id="resultImg" alt="生成的水印照片">
- <div class="result-actions"><button class="btn primary" id="downloadBtn">下载照片</button><button class="btn" id="retakeBtn">继续拍摄</button></div>
+ <div class="result-actions"><button class="btn primary" id="downloadBtn">下载照片</button><button class="btn" id="redrawBtn">用最新定位重绘</button><button class="btn" id="retakeBtn">继续拍摄</button></div>
 </section>
 <footer>时空印相 · 本地处理照片，不会自动上传到服务器</footer>
 </div>
@@ -79,87 +80,246 @@ footer{text-align:center;color:#657480;font-size:11px;margin-top:22px}
 (() => {
 const $ = id => document.getElementById(id);
 const video=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d');
-let stream=null, facing='environment', locationData=null, latestBlob=null, latestUrl=null, addressText='', busyLoc=false;
-function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',3000)}
+let stream=null, facing='environment', locationData=null, latestBlob=null, latestUrl=null, addressText='', busyLoc=false, watchId=null;
+let lastSource=null, lastW=0, lastH=0, lastTimestamp=null, pendingAutoRedraw=false, lastGeoKey='';
+
+const savedKey = localStorage.getItem('amap_web_key') || '';
+$('amapKey').value = savedKey;
+$('amapKey').addEventListener('change', () => {
+  localStorage.setItem('amap_web_key', $('amapKey').value.trim());
+  lastGeoKey = '';
+  if (locationData) resolveAddress(locationData.lat, locationData.lon, true);
+});
+
+function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>el.style.display='none',3000)}
 function setCameraState(text,on){$('cameraStatus').textContent=text;$('captureBtn').disabled=!on;$('captureAlt').disabled=!on}
-async function startCamera(){
- if(!navigator.mediaDevices?.getUserMedia){toast('此浏览器不支持直接调用摄像头，请使用“导入照片”或在支持的浏览器中打开。');return}
- try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});video.srcObject=stream;await video.play();$('placeholder').style.display='none';setCameraState('相机已就绪',true);$('startBtn').textContent='重启相机';toast('相机已开启')}
- catch(e){setCameraState('相机未开启',false);toast('无法开启相机：请检查权限，或使用 HTTPS / localhost 打开网页。')}
+
+function startWatchLocation(){
+  if(!navigator.geolocation || !window.isSecureContext || watchId!==null) return;
+  watchId = navigator.geolocation.watchPosition(pos => {
+    const c = pos.coords;
+    locationData = {lat:c.latitude, lon:c.longitude, accuracy:c.accuracy, alt:c.altitude, ts:Date.now()};
+    resolveAddress(c.latitude, c.longitude, false);
+  }, () => {}, {enableHighAccuracy:false, maximumAge:60000, timeout:12000});
 }
-async function getLocation(){
+
+function formatNominatimAddress(j){
+  const a = j.address || {};
+  const poi = a.amenity || a.building || a.mall || a.shop || '';
+  const compound = a.neighbourhood || a.residential || a.quarter || a.suburb || '';
+  const road = a.road || a.pedestrian || '';
+  const house = a.house_number || '';
+  const district = a.city_district || a.county || a.district || '';
+  const city = a.city || a.town || a.state || '';
+  const parts = [city, district, road + house, compound, poi].filter(Boolean);
+  const uniq = [...new Set(parts)];
+  return uniq.length ? uniq.join(' · ') : (j.display_name || '');
+}
+
+function wgs84ToGcj02(lat, lon){
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  const outOfChina = lon < 72.004 || lon > 137.8347 || lat < 0.8293 || lat > 55.8271;
+  if(outOfChina) return [lat, lon];
+  let dLat = transformLat(lon - 105.0, lat - 35.0);
+  let dLon = transformLon(lon - 105.0, lat - 35.0);
+  const radLat = lat / 180.0 * Math.PI;
+  let magic = Math.sin(radLat);
+  magic = 1 - ee * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+  dLon = (dLon * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lon + dLon];
+}
+function transformLat(x, y){
+  let ret = -100.0 + 2.0*x + 3.0*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+  ret += (20.0*Math.sin(6.0*x*Math.PI) + 20.0*Math.sin(2.0*x*Math.PI)) * 2.0 / 3.0;
+  ret += (20.0*Math.sin(y*Math.PI) + 40.0*Math.sin(y/3.0*Math.PI)) * 2.0 / 3.0;
+  ret += (160.0*Math.sin(y/12.0*Math.PI) + 320*Math.sin(y*Math.PI/30.0)) * 2.0 / 3.0;
+  return ret;
+}
+function transformLon(x, y){
+  let ret = 300.0 + x + 2.0*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+  ret += (20.0*Math.sin(6.0*x*Math.PI) + 20.0*Math.sin(2.0*x*Math.PI)) * 2.0 / 3.0;
+  ret += (20.0*Math.sin(x*Math.PI) + 40.0*Math.sin(x/3.0*Math.PI)) * 2.0 / 3.0;
+  ret += (150.0*Math.sin(x/12.0*Math.PI) + 300.0*Math.sin(x/30.0*Math.PI)) * 2.0 / 3.0;
+  return ret;
+}
+
+async function resolveAddress(lat, lon, force=false){
+  const key = $('amapKey').value.trim();
+  const geoKey = `${key ? 'amap' : 'osm'}:${lat.toFixed(4)},${lon.toFixed(4)}`;
+  if(!force && geoKey === lastGeoKey && addressText) return addressText;
+  lastGeoKey = geoKey;
+  let resolved = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+  try{
+    if(key){
+      const [gLat, gLon] = wgs84ToGcj02(lat, lon);
+      const url = `https://restapi.amap.com/v3/geocode/regeo?key=${encodeURIComponent(key)}&location=${gLon.toFixed(6)},${gLat.toFixed(6)}&extensions=all&radius=300`;
+      const r = await fetch(url);
+      if(r.ok){
+        const j = await r.json();
+        const regeo = j.regeocode;
+        if(j.status === '1' && regeo){
+          const comp = regeo.addressComponent || {};
+          const poi = (regeo.pois && regeo.pois[0] && regeo.pois[0].name) || '';
+          const neighborhood = (comp.neighborhood && comp.neighborhood.name) || '';
+          const building = (comp.building && comp.building.name) || '';
+          const base = regeo.formatted_address || '';
+          const extra = [...new Set([neighborhood, building, poi].filter(Boolean))].join(' / ');
+          resolved = extra ? `${base}（${extra}）` : base;
+        }
+      }
+    }else{
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=zh-CN`);
+      if(r.ok){
+        const j = await r.json();
+        resolved = formatNominatimAddress(j) || resolved;
+      }
+    }
+  }catch(_){}
+  addressText = resolved;
+  renderLocationBox();
+  if(pendingAutoRedraw && lastSource){
+    pendingAutoRedraw = false;
+    await renderFromCache(false);
+    toast('定位已到位，水印已自动更新');
+  }
+  return addressText;
+}
+
+function renderLocationBox(){
+  if(!locationData) return;
+  const c = locationData;
+  $('locText').textContent = `定位成功：${addressText}\nGPS：${c.lat.toFixed(6)}, ${c.lon.toFixed(6)}\n精度约 ${Math.round(c.accuracy)} 米${c.alt!=null?' · 海拔 '+Math.round(c.alt)+' 米':''}`;
+}
+
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){toast('此浏览器不支持直接调用摄像头，请使用“导入照片”。');return}
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+  video.srcObject=stream;await video.play();
+  $('placeholder').style.display='none';
+  setCameraState('相机已就绪',true);
+  $('startBtn').textContent='重启相机';
+  startWatchLocation();
+  getLocation({fastFirst:true, silent:true});
+  toast('相机已开启');
+ }catch(e){setCameraState('相机未开启',false);toast('无法开启相机：请检查权限或 HTTPS 环境。')}
+}
+
+function requestPosition(options){
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+  });
+}
+
+async function getLocation(opts = {}){
+ const {fastFirst=false, silent=false} = opts;
  if(!navigator.geolocation){
-  $('locText').textContent='当前浏览器未提供定位功能。请使用 iPhone Safari，并检查系统定位服务。';
-  toast('浏览器不支持定位');return;
+  $('locText').textContent='当前浏览器未提供定位功能。';
+  return null;
  }
  if(!window.isSecureContext){
-  $('locText').textContent='当前网页可能不是安全环境（HTTP 或本地 file 页面）。iPhone Safari 定位通常需要 HTTPS 网站，请用 HTTPS 链接打开后再试。';
-  toast('网页环境可能限制定位，请使用 HTTPS');return;
+  $('locText').textContent='当前网页非安全环境（需 HTTPS）。';
+  return null;
  }
- if(busyLoc)return;
- busyLoc=true;
- $('locText').textContent='正在请求 iPhone 定位…如果系统已记住授权状态，可能不会再次弹出权限窗口。';
- navigator.geolocation.getCurrentPosition(async pos=>{
-  const c=pos.coords;
-  locationData={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,alt:c.altitude};
-  addressText=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;
+ if(busyLoc && silent) return locationData;
+ busyLoc = true;
+ if(!silent) $('locText').textContent = '正在快速获取定位…';
+
+ try{
+  // 阶段 1：允许短缓存，秒出可用坐标
+  let pos = null;
   try{
-   const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${c.latitude}&lon=${c.longitude}&zoom=18&accept-language=zh-CN`);
-   if(r.ok){const j=await r.json();if(j.display_name)addressText=j.display_name}
-  }catch(e){}
-  $('locText').textContent=`定位成功：${addressText}\nGPS：${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}\n定位精度约 ${Math.round(c.accuracy)} 米${c.altitude!=null?' · 海拔 '+Math.round(c.altitude)+' 米':''}`;
-  busyLoc=false;toast('定位已更新');
- },err=>{
-  busyLoc=false;
-  let msg='';
-  if(err.code===1){
-   msg='定位权限被浏览器或 iOS 拒绝（错误码 1）。如果 Safari 网站设置已选“允许”，请再检查：设置 → 隐私与安全性 → 定位服务是否开启 → Safari 网站是否允许定位，并开启“精确位置”。也请确认此网页使用 HTTPS，而不是 file:// 或普通 HTTP。修改后关闭网页标签再重新打开。';
-  }else if(err.code===2){
-   msg='设备暂时无法获取位置（错误码 2）。请开启 iPhone 定位服务、网络和“精确位置”，到室外或窗边后再试。';
-  }else if(err.code===3){
-   msg='定位请求超时（错误码 3）。请稍后重试，或到信号较好的位置；可以尝试关闭低电量模式。';
-  }else{
-   msg='定位失败，错误码：'+err.code+'；'+(err.message||'未知错误');
+    pos = await requestPosition({enableHighAccuracy:false, timeout:3500, maximumAge: fastFirst ? 120000 : 30000});
+  }catch(_){}
+
+  if(pos){
+    const c = pos.coords;
+    locationData = {lat:c.latitude, lon:c.longitude, accuracy:c.accuracy, alt:c.altitude, ts:Date.now()};
+    await resolveAddress(c.latitude, c.longitude, false);
+    if(!silent) toast('已获取定位，正在后台校准精度');
   }
-  $('locText').textContent=msg;
-  toast('定位失败：错误码 '+err.code);
- },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+
+  // 阶段 2：后台高精度校准（不阻塞拍照）
+  requestPosition({enableHighAccuracy:true, timeout:12000, maximumAge:15000}).then(async hp => {
+    const c = hp.coords;
+    locationData = {lat:c.latitude, lon:c.longitude, accuracy:c.accuracy, alt:c.altitude, ts:Date.now()};
+    await resolveAddress(c.latitude, c.longitude, false);
+  }).catch(() => {});
+
+  return locationData;
+ }catch(err){
+  if(!silent) $('locText').textContent = `定位失败（错误码 ${err.code || '-'}），可稍后点击“用最新定位重绘”。`;
+  return null;
+ }finally{
+  busyLoc = false;
+ }
 }
+
 function dateText(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`}
-function drawWatermark(sourceW,sourceH){
+
+function drawWatermark(sourceW,sourceH,stampDate){
  const scale=Number($('sizeRange').value),pad=Math.max(22,sourceW*.025),font=Math.max(18,sourceW*.025)*scale;
- const lines=[];if($('showDate').checked)lines.push('拍摄时间  '+dateText(new Date()));
- if($('showAddress').checked)lines.push('拍摄地点  '+(addressText||'位置未获取'));
+ const lines=[];
+ if($('showDate').checked)lines.push('拍摄时间  '+dateText(stampDate || new Date()));
+ if($('showAddress').checked)lines.push('拍摄地点  '+(addressText||'定位校准中…'));
  if($('showCoords').checked&&locationData)lines.push(`GPS  ${locationData.lat.toFixed(6)}, ${locationData.lon.toFixed(6)}`);
- if($('showCoords').checked&&!locationData)lines.push('GPS  暂无坐标');
+ if($('showCoords').checked&&!locationData)lines.push('GPS  校准中…');
  if($('showNote').checked&&$('titleText').value.trim())lines.push('备注  '+$('titleText').value.trim());
  const template=$('template').value, lineH=font*1.55, blockH=pad*1.1+lines.length*lineH+pad*.7;
- let bgAlpha=template==='clean'?'rgba(0,0,0,.28)':'rgba(9,18,25,.78)';
+ const bgAlpha=template==='clean'?'rgba(0,0,0,.28)':'rgba(9,18,25,.78)';
  const y=sourceH-blockH;
  ctx.fillStyle=bgAlpha;ctx.fillRect(0,y,sourceW,blockH);
  if(template==='classic'){ctx.fillStyle='#65d6b0';ctx.fillRect(pad,y+pad*.45,5,blockH-pad*.9)}
  ctx.textBaseline='top';ctx.fillStyle='#fff';ctx.font=`${template==='classic'?'600':'500'} ${font}px system-ui, sans-serif`;
  lines.forEach((line,i)=>{ctx.fillText(line,pad+(template==='classic'?12:0),y+pad*.55+i*lineH,sourceW-pad*2)});
 }
+
+async function renderFromCache(scroll=true){
+ if(!lastSource || !lastW || !lastH) return;
+ canvas.width=lastW; canvas.height=lastH;
+ ctx.drawImage(lastSource,0,0,lastW,lastH);
+ drawWatermark(lastW,lastH,lastTimestamp);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
+ if(!blob){toast('照片生成失败');return}
+ latestBlob=blob;
+ if(latestUrl)URL.revokeObjectURL(latestUrl);
+ latestUrl=URL.createObjectURL(blob);
+ $('resultImg').src=latestUrl;
+ $('result').style.display='block';
+ $('resultStatus').textContent = locationData ? 'READY · GPS' : 'AUTO-UPDATING';
+ if(scroll) $('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
 async function createPhoto(source, w, h){
  if(!w||!h){toast('图片尺寸读取失败');return}
- canvas.width=w;canvas.height=h;ctx.drawImage(source,0,0,w,h);drawWatermark(w,h);
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));if(!blob){toast('照片生成失败');return}
- latestBlob=blob;if(latestUrl)URL.revokeObjectURL(latestUrl);latestUrl=URL.createObjectURL(blob);
- $('resultImg').src=latestUrl;$('result').style.display='block';$('result').scrollIntoView({behavior:'smooth',block:'start'});toast('水印照片已生成，可下载保存');
+ // 转成离屏 Canvas 缓存原图，避免 video 帧变化导致重绘错位
+ const snap = document.createElement('canvas');
+ snap.width = w; snap.height = h;
+ snap.getContext('2d').drawImage(source, 0, 0, w, h);
+ lastSource = snap; lastW = w; lastH = h; lastTimestamp = new Date();
+ pendingAutoRedraw = !locationData;
+ await renderFromCache(true);
+ if(!locationData){
+   getLocation({fastFirst:true, silent:false});
+ }
+ toast('已出图，定位信息将尽快写入');
 }
+
 async function capture(){
  if(video.readyState<2||!video.videoWidth){toast('相机还未准备好');return}
- // refresh location silently before capture; use most recent location if GPS takes time
- if(!locationData&&navigator.geolocation)getLocation();
  await createPhoto(video,video.videoWidth,video.videoHeight);
 }
+
 $('startBtn').addEventListener('click',startCamera);
 $('switchBtn').addEventListener('click',()=>{facing=facing==='environment'?'user':'environment';startCamera()});
 $('captureBtn').addEventListener('click',capture);$('captureAlt').addEventListener('click',capture);
-$('locBtn').addEventListener('click',getLocation);
+$('locBtn').addEventListener('click',()=>getLocation({fastFirst:false, silent:false}));
 $('uploadBtn').addEventListener('click',()=>$('fileInput').click());
 $('fileInput').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>createPhoto(img,img.naturalWidth,img.naturalHeight);img.onerror=()=>toast('无法读取图片');img.src=URL.createObjectURL(f);});
+$('redrawBtn').addEventListener('click',async()=>{await getLocation({fastFirst:false,silent:false});await renderFromCache(false);toast('已用最新定位重绘');});
 $('downloadBtn').addEventListener('click',()=>{if(!latestUrl)return;const a=document.createElement('a');a.href=latestUrl;a.download='时空印相_'+dateText(new Date()).replace(/[: ]/g,'-')+'.jpg';a.click()});
 $('retakeBtn').addEventListener('click',()=>$('preview').scrollIntoView({behavior:'smooth'}));
 $('sizeRange').addEventListener('input',()=>{$('sizeLabel').textContent=Number($('sizeRange').value)<.9?'小':Number($('sizeRange').value)>1.2?'大':'标准'});
