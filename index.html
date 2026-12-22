@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>时空印相 · 水印相机</title>
+<style>
+:root{--bg:#101820;--panel:#17232d;--panel2:#202f3b;--text:#f4f7fa;--muted:#9eacb8;--accent:#65d6b0;--line:#2d3c48}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+.app{max-width:980px;margin:0 auto;min-height:100vh;padding:20px 18px 30px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#65d6b0,#3ca8b0);display:grid;place-items:center;color:#10222a;font-size:22px;font-weight:800}
+h1{font-size:20px;margin:0;letter-spacing:.3px}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr);gap:16px}
+.preview-card,.settings{background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.preview-head{padding:15px 17px;display:flex;justify-content:space-between;align-items:center}.preview-head strong{font-size:14px}.status{font-size:12px;color:var(--accent)}
+.preview{position:relative;background:#080d11;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;display:block}.placeholder{position:absolute;text-align:center;color:#72808c;padding:20px}.placeholder .cam{font-size:40px;margin-bottom:10px}
+.preview-controls{display:flex;justify-content:center;align-items:center;gap:14px;padding:18px}
+.btn{border:0;border-radius:13px;padding:12px 15px;font-size:14px;font-weight:650;cursor:pointer;background:var(--panel2);color:var(--text);transition:.15s}
+.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--accent);color:#10221d}.shutter{width:64px;height:64px;border-radius:50%;padding:0;border:5px solid #d9e4e9;background:var(--accent);box-shadow:0 0 0 5px #34444e}
+.settings{padding:18px}.section-title{font-size:14px;font-weight:700;margin:0 0 14px}.field{margin:0 0 15px}.field label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#c8d2da;margin-bottom:8px}.field input[type=text],.field select{width:100%;background:#0f1921;border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:var(--text);font:inherit;font-size:13px}.field input[type=range]{width:100%;accent-color:var(--accent)}.checks{display:flex;flex-wrap:wrap;gap:10px}.check{display:flex;align-items:center;gap:7px;background:#0f1921;border:1px solid var(--line);padding:9px 10px;border-radius:10px;font-size:12px;color:#c8d2da}.check input{accent-color:var(--accent)}
+.location{background:#0f1921;border:1px solid var(--line);border-radius:13px;padding:12px;margin:12px 0 16px}.loc-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}.loc-text{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;word-break:break-word}
+.action-row{display:flex;gap:9px}.action-row .btn{flex:1}.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:12px}
+.result{margin-top:16px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px}.result img{width:100%;max-height:520px;object-fit:contain;border-radius:14px;background:#080d11}.result-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8f5ef;color:#14251f;border-radius:12px;padding:11px 16px;font-size:13px;box-shadow:0 8px 30px #0005;display:none;z-index:10;max-width:90vw}
+footer{text-align:center;color:#657480;font-size:11px;margin-top:22px}
+@media(max-width:760px){.app{padding:14px 12px 24px}.layout{grid-template-columns:1fr}.preview{aspect-ratio:3/4}.settings{padding:16px}header{margin-bottom:14px}.pill{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">时</div><div><h1>时空印相</h1><div class="sub">把拍摄瞬间，变成可追溯的记录</div></div></div>
+ <div class="pill">CAMERA · GPS · TIMESTAMP</div>
+</header>
+<div class="layout">
+ <section class="preview-card">
+  <div class="preview-head"><strong>相机取景</strong><span class="status" id="cameraStatus">等待启动相机</span></div>
+  <div class="preview" id="preview">
+   <video id="video" autoplay playsinline muted></video>
+   <div class="placeholder" id="placeholder"><div class="cam">▣</div><div>点击“开启相机”开始拍摄</div><div class="sub">首次使用请允许摄像头和定位权限</div></div>
+  </div>
+  <div class="preview-controls">
+   <button class="btn" id="switchBtn" title="切换前后摄像头">↻ 翻转</button>
+   <button class="shutter" id="captureBtn" aria-label="拍照" disabled></button>
+   <button class="btn" id="startBtn">开启相机</button>
+  </div>
+ </section>
+ <aside class="settings">
+  <h2 class="section-title">水印设置</h2>
+  <div class="field"><label for="template">水印样式</label><select id="template"><option value="modern">现代简约 · 深色底</option><option value="clean">纯文字 · 轻量</option><option value="classic">纪实风格 · 信息卡</option></select></div>
+  <div class="field"><label for="titleText">照片备注 / 项目名称</label><input type="text" id="titleText" placeholder="例如：现场巡检、旅行记录"></div>
+  <div class="field"><label>显示信息</label><div class="checks">
+   <label class="check"><input type="checkbox" id="showDate" checked>日期时间</label>
+   <label class="check"><input type="checkbox" id="showAddress" checked>地点地址</label>
+   <label class="check"><input type="checkbox" id="showCoords" checked>GPS坐标</label>
+   <label class="check"><input type="checkbox" id="showNote" checked>备注</label>
+  </div></div>
+  <div class="field"><label for="sizeRange">水印大小 <span id="sizeLabel">标准</span></label><input type="range" min="0.75" max="1.5" step="0.05" value="1" id="sizeRange"></div>
+  <div class="location"><div class="loc-top"><strong>⌖ 当前定位</strong><button class="btn" id="locBtn" style="padding:7px 10px;font-size:12px">获取位置</button></div><div class="loc-text" id="locText">尚未获取定位。拍照时将尝试自动获取。</div></div>
+  <div class="action-row"><button class="btn primary" id="captureAlt" disabled>拍照并生成水印</button><button class="btn" id="uploadBtn">导入照片</button></div>
+  <input type="file" id="fileInput" accept="image/*" hidden>
+  <div class="hint">提示：浏览器需要允许摄像头和定位权限。GPS 地址解析需要网络；无网络时仍可显示经纬度。部分手机浏览器需通过 HTTPS 或 localhost 打开网页才能使用摄像头。</div>
+ </aside>
+</div>
+<section class="result" id="result">
+ <div class="preview-head" style="padding:0 0 12px"><strong>已生成水印照片</strong><span class="status">READY</span></div>
+ <img id="resultImg" alt="生成的水印照片">
+ <div class="result-actions"><button class="btn primary" id="downloadBtn">下载照片</button><button class="btn" id="retakeBtn">继续拍摄</button></div>
+</section>
+<footer>时空印相 · 本地处理照片，不会自动上传到服务器</footer>
+</div>
+<div class="toast" id="toast"></div>
+<canvas id="canvas" hidden></canvas>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const video=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d');
+let stream=null, facing='environment', locationData=null, latestBlob=null, latestUrl=null, addressText='', busyLoc=false;
+function toast(msg){const el=$('toast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',3000)}
+function setCameraState(text,on){$('cameraStatus').textContent=text;$('captureBtn').disabled=!on;$('captureAlt').disabled=!on}
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){toast('此浏览器不支持直接调用摄像头，请使用“导入照片”或在支持的浏览器中打开。');return}
+ try{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});video.srcObject=stream;await video.play();$('placeholder').style.display='none';setCameraState('相机已就绪',true);$('startBtn').textContent='重启相机';toast('相机已开启')}
+ catch(e){setCameraState('相机未开启',false);toast('无法开启相机：请检查权限，或使用 HTTPS / localhost 打开网页。')}
+}
+async function getLocation(){
+ if(!navigator.geolocation){toast('浏览器不支持定位');return}
+ if(busyLoc)return;busyLoc=true;$('locText').textContent='正在获取 GPS 定位…';
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  const c=pos.coords;locationData={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,alt:c.altitude};
+  addressText=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${c.latitude}&lon=${c.longitude}&zoom=18&accept-language=zh-CN`);if(r.ok){const j=await r.json();if(j.display_name)addressText=j.display_name}}catch(e){}
+  $('locText').textContent=`${addressText}\n定位精度约 ${Math.round(c.accuracy)} 米${c.altitude!=null?' · 海拔 '+Math.round(c.altitude)+' 米':''}`;busyLoc=false;toast('定位已更新');
+ },err=>{busyLoc=false;$('locText').textContent='定位失败：'+({1:'用户拒绝定位权限',2:'暂时无法获取位置',3:'定位超时'}[err.code]||err.message);toast('定位失败，请检查定位权限')},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function dateText(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`}
+function drawWatermark(sourceW,sourceH){
+ const scale=Number($('sizeRange').value),pad=Math.max(22,sourceW*.025),font=Math.max(18,sourceW*.025)*scale;
+ const lines=[];if($('showDate').checked)lines.push('拍摄时间  '+dateText(new Date()));
+ if($('showAddress').checked)lines.push('拍摄地点  '+(addressText||'位置未获取'));
+ if($('showCoords').checked&&locationData)lines.push(`GPS  ${locationData.lat.toFixed(6)}, ${locationData.lon.toFixed(6)}`);
+ if($('showCoords').checked&&!locationData)lines.push('GPS  暂无坐标');
+ if($('showNote').checked&&$('titleText').value.trim())lines.push('备注  '+$('titleText').value.trim());
+ const template=$('template').value, lineH=font*1.55, blockH=pad*1.1+lines.length*lineH+pad*.7;
+ let bgAlpha=template==='clean'?'rgba(0,0,0,.28)':'rgba(9,18,25,.78)';
+ const y=sourceH-blockH;
+ ctx.fillStyle=bgAlpha;ctx.fillRect(0,y,sourceW,blockH);
+ if(template==='classic'){ctx.fillStyle='#65d6b0';ctx.fillRect(pad,y+pad*.45,5,blockH-pad*.9)}
+ ctx.textBaseline='top';ctx.fillStyle='#fff';ctx.font=`${template==='classic'?'600':'500'} ${font}px system-ui, sans-serif`;
+ lines.forEach((line,i)=>{ctx.fillText(line,pad+(template==='classic'?12:0),y+pad*.55+i*lineH,sourceW-pad*2)});
+}
+async function createPhoto(source, w, h){
+ if(!w||!h){toast('图片尺寸读取失败');return}
+ canvas.width=w;canvas.height=h;ctx.drawImage(source,0,0,w,h);drawWatermark(w,h);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));if(!blob){toast('照片生成失败');return}
+ latestBlob=blob;if(latestUrl)URL.revokeObjectURL(latestUrl);latestUrl=URL.createObjectURL(blob);
+ $('resultImg').src=latestUrl;$('result').style.display='block';$('result').scrollIntoView({behavior:'smooth',block:'start'});toast('水印照片已生成，可下载保存');
+}
+async function capture(){
+ if(video.readyState<2||!video.videoWidth){toast('相机还未准备好');return}
+ // refresh location silently before capture; use most recent location if GPS takes time
+ if(!locationData&&navigator.geolocation)getLocation();
+ await createPhoto(video,video.videoWidth,video.videoHeight);
+}
+$('startBtn').addEventListener('click',startCamera);
+$('switchBtn').addEventListener('click',()=>{facing=facing==='environment'?'user':'environment';startCamera()});
+$('captureBtn').addEventListener('click',capture);$('captureAlt').addEventListener('click',capture);
+$('locBtn').addEventListener('click',getLocation);
+$('uploadBtn').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>createPhoto(img,img.naturalWidth,img.naturalHeight);img.onerror=()=>toast('无法读取图片');img.src=URL.createObjectURL(f);});
+$('downloadBtn').addEventListener('click',()=>{if(!latestUrl)return;const a=document.createElement('a');a.href=latestUrl;a.download='时空印相_'+dateText(new Date()).replace(/[: ]/g,'-')+'.jpg';a.click()});
+$('retakeBtn').addEventListener('click',()=>$('preview').scrollIntoView({behavior:'smooth'}));
+$('sizeRange').addEventListener('input',()=>{$('sizeLabel').textContent=Number($('sizeRange').value)<.9?'小':Number($('sizeRange').value)>1.2?'大':'标准'});
+})();
+</script>
+</body>
+</html>
